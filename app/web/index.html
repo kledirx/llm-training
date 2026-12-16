@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Laboratório de Modelo Local — conversa com seus documentos, 100% local.">
+  <title>Laboratório de Modelo Local</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">LL</div>
+        <div>
+          <h1 id="app-title">Laboratório de Modelo Local</h1>
+          <p class="subtitle">Respostas baseadas exclusivamente nos documentos locais, com fontes citadas.</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-status" class="btn btn-ghost" type="button" title="Atualizar status do índice e do modelo">Atualizar status</button>
+        <button id="btn-new" class="btn btn-primary" type="button">Nova conversa</button>
+      </div>
+    </header>
+
+    <section class="statusbar" aria-label="Status do sistema">
+      <div class="status-chip" id="status-index" data-state="loading">
+        <span class="dot" aria-hidden="true"></span>
+        <span class="status-text">Índice: verificando…</span>
+      </div>
+      <div class="status-chip" id="status-llm" data-state="loading">
+        <span class="dot" aria-hidden="true"></span>
+        <span class="status-text">Modelo: verificando…</span>
+      </div>
+      <div class="status-note" id="status-note"></div>
+    </section>
+
+    <main class="chat" id="chat" aria-live="polite">
+      <div class="welcome" id="welcome">
+        <h2>Pergunte aos seus documentos</h2>
+        <p>
+          Este assistente recupera trechos dos documentos que você colocou em <code>data/raw</code>,
+          responde com citações <span class="citation">[S1]</span> e recusa quando a informação não está no corpus.
+        </p>
+        <ul class="tips">
+          <li>As fontes usadas aparecem abaixo de cada resposta; as citadas ficam destacadas.</li>
+          <li>Se o índice ainda não existir, rode <code>llm-lab ingest</code>, <code>llm-lab prepare</code> e <code>llm-lab index</code>.</li>
+          <li>Se o modelo aparecer offline, inicie o <code>llama-server</code> (ex.: <code>make serve-baseline</code> ou <code>make serve-final</code>).</li>
+        </ul>
+      </div>
+    </main>
+
+    <form class="composer" id="composer" autocomplete="off">
+      <label class="sr-only" for="question">Sua pergunta</label>
+      <textarea id="question" name="question" rows="2" maxlength="4000"
+        placeholder="Digite sua pergunta sobre os documentos… (Enter envia, Shift+Enter quebra linha)"
+        disabled></textarea>
+      <button id="send" class="btn btn-primary" type="submit" disabled>Enviar</button>
+    </form>
+    <footer class="footer">
+      <span>100% local · nenhuma pergunta sai deste computador</span>
+      <span id="footer-meta"></span>
+    </footer>
+  </div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

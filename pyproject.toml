@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llm-lab"
+version = "0.1.0"
+description = "Laboratório de Modelo Local: pipeline 100% local de ingestão, RAG, treino LoRA, benchmark e UI Web."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "PyYAML>=6.0",
+  "numpy>=1.26",
+  "requests>=2.31",
+  "pypdf>=4.0",
+  "EbookLib>=0.18",
+  "beautifulsoup4>=4.12",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "huggingface_hub>=0.23",
+]
+
+[project.optional-dependencies]
+# torch NÃO fica aqui: no Arc A750 ele vem do índice XPU (scripts/01_bootstrap.sh).
+embeddings = ["sentence-transformers>=2.7"]
+train = ["transformers>=4.44", "peft>=0.11", "accelerate>=0.33"]
+dev = ["pytest>=8.0", "httpx>=0.27"]
+
+[project.scripts]
+llm-lab = "llm_lab.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

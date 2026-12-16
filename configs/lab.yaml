@@ -1,0 +1,170 @@
+# =============================================================================
+# Laboratório de Modelo Local — configuração central
+# -----------------------------------------------------------------------------
+# Comentários explicam cada bloco. Variáveis de ambiente (ou arquivo .env)
+# sobrescrevem alguns valores; veja .env.example e src/llm_lab/config.py.
+# =============================================================================
+
+project:
+  name: "Laboratório de Modelo Local"
+  language: "pt-BR"
+  seed: 42
+
+# Todos os caminhos relativos são resolvidos a partir da raiz do projeto.
+paths:
+  raw_dir: "data/raw"
+  interim_dir: "data/interim"
+  processed_dir: "data/processed"
+  eval_dir: "data/eval"
+  models_dir: "artifacts/models"
+  adapters_dir: "artifacts/adapters"
+  index_dir: "artifacts/index"
+  reports_dir: "artifacts/reports"
+  logs_dir: "artifacts/logs"
+  prompts_dir: "prompts"
+
+# -----------------------------------------------------------------------------
+# Camada 1 (dados brutos) e 2 (extração/limpeza)
+# -----------------------------------------------------------------------------
+ingest:
+  supported_extensions: [".pdf", ".epub", ".txt"]
+  max_file_mb: 300
+  min_segment_chars: 20      # páginas/seções menores que isso são ignoradas
+  strip_pdf_headers_footers: true  # remove cabeçalhos/rodapés repetidos entre páginas de PDFs
+
+# -----------------------------------------------------------------------------
+# Camada 3 (fragmentação, embeddings e índice vetorial)
+# -----------------------------------------------------------------------------
+chunking:
+  chunk_size: 900            # caracteres por trecho (≈ 200–250 tokens em pt-BR)
+  chunk_overlap: 150         # sobreposição entre trechos vizinhos
+  min_chunk_chars: 100       # trechos menores são fundidos ao anterior
+
+split:
+  test_ratio: 0.2            # documentos separados para teste (nunca treinam)
+  val_ratio: 0.1             # documentos separados para validação
+  seed: 42
+
+embeddings:
+  # auto: usa sentence_transformers se instalado; senão, hashing (didático).
+  backend: "auto"            # auto | sentence_transformers | hashing
+  model_id: "intfloat/multilingual-e5-small"
+  model_dir: "artifacts/models/embeddings/multilingual-e5-small"
+  device: "cpu"              # cpu é rápido para este modelo e não disputa VRAM
+  batch_size: 32
+  query_prefix: "query: "
+  passage_prefix: "passage: "
+  hashing_dim: 512
+
+retrieval:
+  mode: "hybrid"             # hybrid (vetorial + BM25 via RRF) | dense
+  top_k: 5
+  dense_weight: 0.7
+  bm25_weight: 0.3
+  rrf_k: 60
+  contextualize_history: true        # expande perguntas de acompanhamento usando o histórico
+  contextualize_mode: "heuristic"    # heuristic (zero latência) | llm
+  # Similaridade mínima (cosseno). 0.0 = nunca recusa antes do LLM.
+  # Calibre com o seu corpus/embedding (veja docs/07-benchmark.md).
+  # Para multilingual-e5-small, valores típicos de corte ficam entre 0.70 e 0.82.
+  min_score: 0.0
+
+# -----------------------------------------------------------------------------
+# LLM local (llama-server expõe uma API compatível com OpenAI)
+# -----------------------------------------------------------------------------
+llm:
+  # openai_compatible: fala com llama-server/Ollama/etc. em base_url
+  # mock: responde de forma extrativa e determinística, sem rede (só para testar o encanamento)
+  backend: "openai_compatible"
+  base_url: "http://127.0.0.1:8080/v1"
+  model: "local-model"
+  api_key: "local"
+  temperature: 0.1
+  top_p: 0.9
+  max_tokens: 512
+  timeout_s: 180
+  max_context_chars: 6000    # orçamento de caracteres para os trechos recuperados
+  history_messages: 6        # mensagens anteriores mantidas no prompt da UI
+
+prompts:
+  system: "prompts/rag_system_pt.md"
+  user: "prompts/rag_user_pt.md"
+  generate_qa: "prompts/generate_qa_pt.md"
+  judge: "prompts/judge_pt.md"
+
+# -----------------------------------------------------------------------------
+# Geração de dados de treino/avaliação (silver set) via LLM local
+# -----------------------------------------------------------------------------
+qa:
+  questions_per_chunk: 2
+  max_chunks_per_split: 150  # limite para manter o laboratório viável em CPU/GPU
+  temperature: 0.2
+  max_tokens: 700
+  max_retries: 1
+  sft_max_distractors: 2     # trechos distratores no contexto SFT (simula top-k do RAG)
+  sft_refusal_ratio: 0.15    # fração de exemplos SFT negativos (ensina recusa quando o contexto não responde)
+
+# -----------------------------------------------------------------------------
+# Modelos e artefatos
+# -----------------------------------------------------------------------------
+models:
+  base_model_id: "Qwen/Qwen2.5-1.5B-Instruct"
+  base_model_dir: "artifacts/models/base/qwen2.5-1.5b-instruct"
+  baseline_gguf_repo: "Qwen/Qwen2.5-1.5B-Instruct-GGUF"
+  baseline_gguf_file: "qwen2.5-1.5b-instruct-q4_k_m.gguf"
+  baseline_gguf_path: "artifacts/models/baseline/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+  domain_adapter_dir: "artifacts/adapters/domain"
+  domain_merged_dir: "artifacts/models/domain-merged"
+  sft_adapter_dir: "artifacts/adapters/sft"
+  sft_merged_dir: "artifacts/models/sft-merged"
+  final_gguf_path: "artifacts/models/lab-sft-q4_k_m.gguf"
+
+# -----------------------------------------------------------------------------
+# Treino de domínio e fine-tuning (LoRA com PyTorch XPU/CPU + PEFT)
+# -----------------------------------------------------------------------------
+training:
+  backend: "auto"            # auto | peft (peft é o único backend real; mock só p/ teste)
+  device: "auto"             # auto | xpu | cuda | cpu
+  precision: "auto"          # auto: bf16 em xpu/cuda (se suportado), fp32 em cpu
+  gradient_checkpointing: true
+  attn_implementation: "sdpa"  # sdpa | eager (use eager se o XPU reclamar)
+  lora:
+    r: 16
+    alpha: 32
+    dropout: 0.05
+    target_modules: ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+  domain:
+    max_seq_length: 1024
+    num_train_epochs: 2
+    per_device_train_batch_size: 1
+    per_device_eval_batch_size: 1
+    gradient_accumulation_steps: 8
+    learning_rate: 0.0001
+    warmup_ratio: 0.03
+    logging_steps: 5
+    save_strategy: "epoch"
+  sft:
+    max_seq_length: 1280
+    num_train_epochs: 2
+    per_device_train_batch_size: 1
+    per_device_eval_batch_size: 1
+    gradient_accumulation_steps: 8
+    learning_rate: 0.00005
+    warmup_ratio: 0.03
+    logging_steps: 5
+    save_strategy: "epoch"
+
+# -----------------------------------------------------------------------------
+# Benchmark final
+# -----------------------------------------------------------------------------
+benchmark:
+  top_k: 5
+  judge: false               # true = usa o próprio LLM local como juiz (subjetivo)
+  judge_max_tokens: 220
+  judge_temperature: 0.0
+  max_table_rows: 30
+
+web:
+  host: "127.0.0.1"
+  port: 8000
+  title: "Laboratório de Modelo Local"

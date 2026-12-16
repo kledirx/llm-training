@@ -1,0 +1,6 @@
+# Copie este arquivo para data/eval/manual_qa.jsonl e substitua pelos seus pares.
+# Linhas iniciadas por # são ignoradas. Uma linha JSON por pergunta.
+# answerable: preencha answer e source_doc_id (veja data/processed/ingest_manifest.json).
+{"question": "Qual é o prazo definido no documento X?", "answer": "O prazo é de 30 dias.", "source_doc_id": "doc-x-1234abcd", "source_chunk_id": null, "unanswerable": false}
+# unanswerable: pergunta cuja resposta NÃO existe no corpus (testa a recusa).
+{"question": "Qual é a previsão do tempo em Marte para amanhã?", "answer": "", "source_doc_id": null, "source_chunk_id": null, "unanswerable": true}

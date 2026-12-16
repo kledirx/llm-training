@@ -1,0 +1,10 @@
+# Dependências básicas: CLI, ingestão (PDF/EPUB/TXT), índice, API Web e download.
+pyyaml>=6.0
+numpy>=1.26
+requests>=2.31
+pypdf>=4.0
+EbookLib>=0.18
+beautifulsoup4>=4.12
+fastapi>=0.110
+uvicorn>=0.29
+huggingface_hub>=0.23

@@ -1,0 +1,3 @@
+# Embeddings semânticos locais (E5 multilingual small). Requer torch (instalado antes pelo bootstrap).
+-r base.txt
+sentence-transformers>=2.7

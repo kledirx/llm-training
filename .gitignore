@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+dist/
+
+# Ambiente e segredos
+.env
+.DS_Store
+
+# llama.cpp e compilações
+third_party/
+
+# Dados gerados (mantém .gitkeep e READMEs)
+data/raw/pdf/*
+!data/raw/pdf/.gitkeep
+!data/raw/pdf/README.md
+data/raw/epub/*
+!data/raw/epub/.gitkeep
+!data/raw/epub/README.md
+data/raw/txt/*
+!data/raw/txt/.gitkeep
+!data/raw/txt/README.md
+data/interim/**
+!data/interim/**/
+!data/interim/.gitkeep
+data/processed/**
+!data/processed/**/
+!data/processed/**/.gitkeep
+
+# Artefatos de modelos, índice, adaptadores e relatórios
+artifacts/**
+!artifacts/**/
+!artifacts/**/.gitkeep
+!artifacts/**/README.md
+
+# QA manual do usuário (pode conter conteúdo privado); o exemplo é versionado
+data/eval/manual_qa.jsonl

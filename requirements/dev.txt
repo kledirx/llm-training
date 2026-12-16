@@ -1,0 +1,4 @@
+# Desenvolvimento e testes (inclui httpx para o TestClient do FastAPI).
+-r base.txt
+pytest>=8.0
+httpx>=0.27
